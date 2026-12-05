@@ -458,6 +458,33 @@ pub(crate) fn parse_markdown_with_width(
     code_line_numbers: bool,
     keep_soft_breaks: bool,
 ) -> ParseResult {
+    parse_markdown_ext(
+        src,
+        ss,
+        theme,
+        render_width,
+        theme_colors,
+        file_mode,
+        code_line_numbers,
+        keep_soft_breaks,
+        true,
+    )
+}
+
+/// [`parse_markdown_with_width`], optionally without smart punctuation
+/// (curly quotes, apostrophes, ellipses and dashes).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn parse_markdown_ext(
+    src: &str,
+    ss: &syntect::parsing::SyntaxSet,
+    theme: &syntect::highlighting::Theme,
+    render_width: usize,
+    theme_colors: &MarkdownTheme,
+    file_mode: bool,
+    code_line_numbers: bool,
+    keep_soft_breaks: bool,
+    smart_punctuation: bool,
+) -> ParseResult {
     let original_src = src;
     let (src, fm_pairs) = frontmatter::extract_frontmatter(src);
     let fm_byte_count = original_src.len() - src.len();
@@ -497,10 +524,11 @@ pub(crate) fn parse_markdown_with_width(
 
     let normalized = normalize_code_fences(src);
     let line_starts = compute_line_starts(&normalized);
-    let parser_options = Options::all()
+    let mut parser_options = Options::all()
         - Options::ENABLE_GFM
         - Options::ENABLE_YAML_STYLE_METADATA_BLOCKS
         - Options::ENABLE_PLUSES_DELIMITED_METADATA_BLOCKS;
+    parser_options.set(Options::ENABLE_SMART_PUNCTUATION, smart_punctuation);
     for (mut ev, range) in Parser::new_ext(&normalized, parser_options).into_offset_iter() {
         state.truncate(lines.len());
         let mut before = lines.len();

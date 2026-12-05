@@ -131,6 +131,9 @@ pub struct RenderOptions {
     /// Text drawn before each link's text, for this render only. `None`
     /// keeps leaf's `#`. `Some(String::new())` draws no marker.
     pub link_marker: Option<String>,
+    /// Turn straight quotes, apostrophes, `...` and `--`/`---` into curly
+    /// quotes, ellipses and dashes. Off renders the text as written.
+    pub smart_punctuation: bool,
 }
 
 impl Default for RenderOptions {
@@ -139,6 +142,7 @@ impl Default for RenderOptions {
             code_line_numbers: true,
             keep_soft_breaks: true,
             link_marker: None,
+            smart_punctuation: true,
         }
     }
 }
@@ -193,7 +197,7 @@ pub fn render_with_options(
         .link_marker
         .as_deref()
         .map(markdown::scoped_link_marker);
-    let parsed = markdown::parse_markdown_with_width(
+    let parsed = markdown::parse_markdown_ext(
         markdown,
         syntax_set(),
         theme.syntax,
@@ -202,6 +206,7 @@ pub fn render_with_options(
         false,
         options.code_line_numbers,
         options.keep_soft_breaks,
+        options.smart_punctuation,
     );
     let mut lines = parsed.lines;
     while lines
