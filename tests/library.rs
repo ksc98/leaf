@@ -97,6 +97,70 @@ fn tables_use_the_given_theme() {
 }
 
 #[test]
+fn body_fits_the_width_from_20_columns() {
+    let doc = "\
+Supercalifragilisticexpialidocious_and_then_some_more_characters and
+https://news.ycombinator.com/item?id=12345678901234567890&very=long&query=string
+plus a [long link text that keeps going and going](https://example.com).
+
+> > > A nested quote with enough words in it to wrap around.
+
+- a
+  - b
+    - c
+      - A deeply nested list item with words.
+
+| Column one | Column two | Column three |
+|---|---|---|
+| some long cell text | more cell text here | x |
+
+```rust
+let a_really_long_identifier_name = some_function_call(argument_one, argument_two);
+```
+
+$$
+\\sum_{i=1}^n i = \\frac{n(n+1)}{2} + \\alpha + \\beta + \\gamma
+$$
+
+```mermaid
+graph LR
+  Alpha --> Beta --> Gamma --> Delta
+```
+";
+    for width in 20..=80 {
+        let out = render(doc, width, &Theme::default());
+        for i in 0..out.lines.len() {
+            let line = text(&out, i);
+            assert!(
+                line.width() <= usize::from(width),
+                "{width} columns, line {i}: {line:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn headings_stay_on_one_line() {
+    let heading = "A heading that is fairly long for a narrow pane";
+    let out = render(&format!("# {heading}\n"), 20, &Theme::default());
+    assert_eq!(text(&out, 0), heading);
+}
+
+#[test]
+fn mermaid_diagrams() {
+    let out = render(
+        "```mermaid\ngraph TD\n  A --> B\n```\n",
+        40,
+        &Theme::default(),
+    );
+    let drawn = (0..out.lines.len()).any(|i| text(&out, i).contains('▼'));
+    assert_eq!(drawn, cfg!(feature = "mermaid"));
+    if !drawn {
+        find_line(&out, "A --> B");
+    }
+}
+
+#[test]
 fn dollar_amounts_stay_text() {
     let out = render("It costs $5 and $10 today.", 40, &Theme::default());
     assert_eq!(out.lines.len(), 1);

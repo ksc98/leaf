@@ -1,7 +1,7 @@
 //! Render Markdown to styled [`ratatui`] lines, the way the `leaf` terminal
 //! viewer shows it: headings, lists, tables, callouts, footnotes, syntax
-//! highlighted code blocks, Mermaid diagrams and (with the `latex` feature)
-//! TeX math.
+//! highlighted code blocks and, with the default features, Mermaid diagrams
+//! and TeX math.
 //!
 //! ```
 //! let theme = leaf::Theme::preset(leaf::ThemePreset::OceanDark);
@@ -18,6 +18,9 @@
 //!   conversion installs a process-wide panic hook that silences unicodeit's
 //!   panics, and relies on `catch_unwind`, so it needs `panic = "unwind"`.
 //!   Without it, math is styled but shown as written.
+//! - `mermaid` (default): draw Mermaid diagrams as text with `mmdflux`.
+//!   Without it, pie charts are still drawn and other diagrams show their
+//!   source.
 
 // Without the binary, the renderer and theme items only it uses go unused.
 #![cfg_attr(not(feature = "cli"), allow(dead_code, unused_imports))]
@@ -139,8 +142,9 @@ impl Default for RenderOptions {
 /// The output of [`render`].
 #[derive(Clone, Debug, Default)]
 pub struct Rendered {
-    /// Styled lines, each at most `width` columns wide, without trailing
-    /// blank lines.
+    /// Styled lines, without trailing blank lines. Text, code, tables and
+    /// diagrams wrap or shrink to `width` from about 20 columns up. Headings
+    /// stay on one line however long they are.
     pub lines: Vec<Line<'static>>,
     /// URLs of the document's links, in order of appearance.
     pub links: Vec<String>,
@@ -162,13 +166,15 @@ pub struct LinkSpan {
     pub link: usize,
 }
 
-/// Renders `markdown` to lines at most `width` columns wide, with leaf's
-/// default [`RenderOptions`].
+/// Renders `markdown` for a pane `width` columns wide, with leaf's default
+/// [`RenderOptions`].
 pub fn render(markdown: &str, width: u16, theme: &Theme) -> Rendered {
     render_with_options(markdown, width, theme, &RenderOptions::default())
 }
 
-/// Renders `markdown` to lines at most `width` columns wide.
+/// Renders `markdown` for a pane `width` columns wide.
+///
+/// Links keep leaf's `#` marker before their text, and [`LinkSpan`] covers it.
 ///
 /// The first call loads syntect's bundled syntaxes and themes, which later
 /// calls share. Rendering keeps no other state, and is safe from any thread.
