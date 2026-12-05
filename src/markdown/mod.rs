@@ -99,14 +99,6 @@ pub(crate) fn hash_str(text: &str) -> u64 {
     hasher.finish()
 }
 
-pub(crate) fn read_file_state(path: &PathBuf) -> Option<crate::app::FileState> {
-    let metadata = std::fs::metadata(path).ok()?;
-    Some(crate::app::FileState {
-        modified: metadata.modified().ok()?,
-        len: metadata.len(),
-    })
-}
-
 pub(crate) fn hash_file_contents(path: &PathBuf) -> io::Result<u64> {
     std::fs::read_to_string(path).map(|contents| hash_str(&contents))
 }
@@ -456,7 +448,7 @@ pub(crate) fn parse_markdown_with_width(
     if let Some(ref pairs) = fm_pairs {
         let vertical = frontmatter::is_vertical(pairs);
         let tb = TableBuf::from_key_value_pairs(pairs, vertical);
-        tb.render(render_width, &mut lines, &mut Vec::new());
+        tb.render(render_width, theme_colors, &mut lines, &mut Vec::new());
         state.mark_all_new(lines.len());
     }
     let mut toc: Vec<TocEntry> = Vec::new();
@@ -556,6 +548,7 @@ pub(crate) fn parse_markdown_with_width(
                 &ev,
                 &mut lines,
                 render_width,
+                theme_colors,
                 &mut link_urls,
                 &mut link_spans,
             )
